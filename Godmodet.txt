@@ -1,0 +1,150 @@
+-- Hnam Tokuda - LocalScript (1 file)
+-- Hỗ trợ game do bạn tạo. Không dùng ngoài game của bạn.
+
+-- 🔧 Cấu hình
+local OWNER_USERID = 12345678  -- 🟡 Thay bằng UserId của bạn
+
+-- 📦 Dịch vụ Roblox
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- 🪄 UI chính
+local gui = Instance.new("ScreenGui")
+gui.Name = "HnamTokudaUI"
+gui.ResetOnSpawn = false
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 300, 0, 160)
+frame.Position = UDim2.new(0.5, -150, 0.4, -80)
+frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+local stroke = Instance.new("UIStroke", frame)
+stroke.Color = Color3.fromRGB(255, 0, 0)
+stroke.Thickness = 2
+
+-- 🧱 Tiêu đề
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundTransparency = 1
+title.Text = "Hnam Tokuda"
+title.Font = Enum.Font.Michroma
+title.TextSize = 20
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+local sub = Instance.new("TextLabel", frame)
+sub.Size = UDim2.new(1, 0, 0, 20)
+sub.Position = UDim2.new(0, 0, 0, 40)
+sub.BackgroundTransparency = 1
+sub.Text = "free Hub"
+sub.Font = Enum.Font.Code
+sub.TextSize = 14
+sub.TextColor3 = Color3.fromRGB(200, 200, 255)
+
+-- 🔘 Tạo nút
+local function createButton(name, posY)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0.8, 0, 0, 36)
+	btn.Position = UDim2.new(0.1, 0, 0, posY)
+	btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	btn.Text = name .. ": OFF"
+	btn.Font = Enum.Font.Code
+	btn.TextSize = 16
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Parent = frame
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+	return btn
+end
+
+local godBtn = createButton("Godmode", 70)
+local noclipBtn = createButton("Noclip", 110)
+
+-- 🔔 Âm thanh “ting ting”
+local sound = Instance.new("Sound", frame)
+sound.SoundId = "rbxassetid://9118823101" -- âm thanh ting ting
+sound.Volume = 5
+
+-- ⚙️ Trạng thái
+local god = false
+local noclip = false
+
+-- 💥 Godmode
+local function setGod(on)
+	local char = LocalPlayer.Character
+	if not char then return end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not hum then return end
+	if on then
+		hum.MaxHealth = 999999
+		hum.Health = hum.MaxHealth
+	else
+		hum.MaxHealth = 100
+		if hum.Health > 100 then hum.Health = 100 end
+	end
+end
+
+-- 🌌 Noclip
+local function setNoclip(on)
+	local char = LocalPlayer.Character
+	if not char then return end
+	for _, v in pairs(char:GetDescendants()) do
+		if v:IsA("BasePart") then
+			v.CanCollide = not on
+		end
+	end
+end
+
+-- 🔁 Giữ trạng thái khi spawn lại
+LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(1)
+	setGod(god)
+	setNoclip(noclip)
+end)
+
+-- 🎮 Nút Godmode
+godBtn.MouseButton1Click:Connect(function()
+	if LocalPlayer.UserId ~= OWNER_USERID then
+		warn("Chỉ chủ game có thể dùng tính năng này.")
+		return
+	end
+	god = not god
+	setGod(god)
+	sound:Play()
+	godBtn.Text = "Godmode: " .. (god and "ON" or "OFF")
+end)
+
+-- 🎮 Nút Noclip
+noclipBtn.MouseButton1Click:Connect(function()
+	if LocalPlayer.UserId ~= OWNER_USERID then
+		warn("Chỉ chủ game có thể dùng tính năng này.")
+		return
+	end
+	noclip = not noclip
+	setNoclip(noclip)
+	sound:Play()
+	noclipBtn.Text = "Noclip: " .. (noclip and "ON" or "OFF")
+end)
+
+-- 💫 Giữ noclip liên tục
+RunService.Stepped:Connect(function()
+	if noclip then
+		local char = LocalPlayer.Character
+		if char then
+			for _, v in pairs(char:GetDescendants()) do
+				if v:IsA("BasePart") then
+					v.CanCollide = false
+				end
+			end
+		end
+	end
+	if god then
+		local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health < hum.MaxHealth then
+			hum.Health = hum.MaxHealth
+		end
+	end
+end)
